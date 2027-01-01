@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod>
+  <ID>SmartItemFinder</ID>
+  <Name>Tìm Kiếm Vật Phẩm Toàn Kho (Smart Item Finder)</Name>
+  <Author>Antigravity</Author>
+  <ModVersion>1.0.3</ModVersion>
+  <Description>Mod độc lập giúp tìm đồ nhanh trên toàn bộ kho và nhiều thùng/hòm khác nhau:
+- Bấm F4 để mở/đóng bảng tìm kiếm toàn kho.
+- Quét toàn bộ kho tiệm, hòm lồng nhiều tầng, các tab nâng cấp (MachineryTabs) và tùy chọn quét sâu trong gói/lọ/két.
+- Hỗ trợ gõ tìm kiếm không dấu tiếng Việt và lọc nhanh theo nhóm Tag.
+- Nút [Mở hòm] mở thẳng hòm đang chứa món đồ, nút [Lấy ra] chuyển thẳng về Kho Chính.</Description>
+  <GameVersions>
+    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
+    <Version>1.0.2.2</Version>
+  </GameVersions>
+  <Assemblies>
+    <Assembly>SmartItemFinder.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Mod>

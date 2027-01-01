@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod>
+  <ID>LocGapCatcher</ID>
+  <Name>Bắt &amp; Dịch Bù Việt Hóa (LocGapCatcher)</Name>
+  <Author>Antigravity</Author>
+  <ModVersion>1.0.0</ModVersion>
+  <Description>Chạy song song với thuyetpd.dat:
+- Tự động ghi nhận các chuỗi còn tiếng Anh (chưa Việt hóa) xuất hiện trong game vào LocGapCatcher/untranslated.tsv.
+- Nạp đè bản dịch bổ sung từ LocGapCatcher/overlay.tsv ngay khi chạy.
+- Phím F9: Lưu ngay untranslated.tsv.
+- Phím F10: Tải lại overlay.tsv nóng không cần thoát game.</Description>
+  <GameVersions>
+    <Version>1.0.1</Version>
+  </GameVersions>
+  <Assemblies>
+    <Assembly>LocGapCatcher.dll</Assembly>
+  </Assemblies>
+  <Capabilities>
+    <Capability>files</Capability>
+  </Capabilities>
+</Mod>

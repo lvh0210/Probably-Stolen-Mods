@@ -1,4 +1,4 @@
-$managed = "D:\GameCrack\Probably Stolen\Probably Stolen_Data\Managed"
+$managed = "D:\GameCrack\Probably.Stolen.Cyberpunk.Shopkeeper.Sim.v2026.12.26\Probably Stolen_Data\Managed"
 $mono = "D:\Unity\Editor\2022.3.62f1\Editor\Data\MonoBleedingEdge\bin\mono.exe"
 $csc = "D:\Unity\Editor\2022.3.62f1\Editor\Data\MonoBleedingEdge\lib\mono\4.5\csc.exe"
 $src = "D:\VibeCode\Probably Stolen\custom_mods\SmartInventorySort\SmartInventorySortMod.cs"

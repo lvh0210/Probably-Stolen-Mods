@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "backup_baishe.ps1": {
-    "mtime": 1794934551.6519792,
-    "seen": 1795107070.4545362,
-    "ast_hash": "701a8dc46b2211a54b41cce8bd0ca16a",
+    "mtime": 1797740311.5550091,
+    "seen": 1797741223.0569544,
+    "ast_hash": "2b237a88ad768fe676c17f073dec22b9",
     "semantic_hash": ""
   },
   "build_augmented_detector.ps1": {
@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "build_smart_sort.ps1": {
-    "mtime": 1795103275.430979,
-    "seen": 1795107070.4545362,
-    "ast_hash": "b17ec854a0caf275dec8c71ce9f00e14",
+    "mtime": 1798285850.5506966,
+    "seen": 1798287369.013705,
+    "ast_hash": "a2981f262c4c65df23d36caccaa32f9e",
     "semantic_hash": ""
   },
   "custom_mods/AlwaysHighlightCustomerDemand/CustomerDemandHighlightMod.cs": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "custom_mods/SmartInventorySort/SmartInventorySortMod.cs": {
-    "mtime": 1795259538.502304,
-    "seen": 1795259731.652801,
-    "ast_hash": "67b1eacdccfdb272327bd7abf3a72d06",
+    "mtime": 1798289388.8547678,
+    "seen": 1798290493.2591906,
+    "ast_hash": "abe347a1fbb8b3dde60d823785d85eba",
     "semantic_hash": ""
   },
   "custom_mods/TestMod.cs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "deploy_smart_sort.ps1": {
-    "mtime": 1794987361.606331,
-    "seen": 1795107070.4545362,
-    "ast_hash": "16070188ea128b2ba9b3d26e1ed4ac84",
+    "mtime": 1798287531.527149,
+    "seen": 1798290493.2591906,
+    "ast_hash": "4d31711f431a913becaffd82112d55ab",
     "semantic_hash": ""
   },
   "extract_extra_perks_catalog.py": {
@@ -156,15 +156,15 @@
     "semantic_hash": ""
   },
   "CHECKPOINT.md": {
-    "mtime": 1795259712.4498844,
-    "seen": 1795259731.652801,
-    "ast_hash": "0d40c67eeb72b10523728220af010df9",
+    "mtime": 1798290490.0060797,
+    "seen": 1798290493.2591906,
+    "ast_hash": "7280c97ac48e97961c984e1fdc1f3b86",
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1795259654.2755296,
-    "seen": 1795259731.652801,
-    "ast_hash": "e28549678dfc7bb030b44d475c27a6de",
+    "mtime": 1798289406.6413143,
+    "seen": 1798290493.2591906,
+    "ast_hash": "1a6ba6ecaf3ac416457069e2dbefae1c",
     "semantic_hash": ""
   },
   "README.md": {
@@ -183,6 +183,42 @@
     "mtime": 1794985507.054107,
     "seen": 1795107070.4545362,
     "ast_hash": "28844d0e05002944c2f5d5854dc79cd8",
+    "semantic_hash": ""
+  },
+  "build_loc_gap_catcher.ps1": {
+    "mtime": 1797741184.8732984,
+    "seen": 1797741223.0569544,
+    "ast_hash": "78eb3a4a619fa50dbc2747fbedfcd5d1",
+    "semantic_hash": ""
+  },
+  "custom_mods/LocGapCatcher/LocGapCatcherMod.cs": {
+    "mtime": 1797741198.1579828,
+    "seen": 1797741223.0569544,
+    "ast_hash": "563b2ff3410c90aea8fb9219b8704da7",
+    "semantic_hash": ""
+  },
+  "deploy_loc_gap_catcher.ps1": {
+    "mtime": 1797741185.071732,
+    "seen": 1797741223.0569544,
+    "ast_hash": "c10b9e6511bd365270a39f09dcb02cad",
+    "semantic_hash": ""
+  },
+  "build_item_finder.ps1": {
+    "mtime": 1798285850.0728545,
+    "seen": 1798287369.013705,
+    "ast_hash": "35f9e4025f23d513e43559c32bb3d3d5",
+    "semantic_hash": ""
+  },
+  "custom_mods/SmartItemFinder/SmartItemFinderMod.cs": {
+    "mtime": 1798286385.6958294,
+    "seen": 1798287369.013705,
+    "ast_hash": "b0fbc88bde159acb62991e46144c30ed",
+    "semantic_hash": ""
+  },
+  "deploy_item_finder.ps1": {
+    "mtime": 1798287531.2809677,
+    "seen": 1798290493.2591906,
+    "ast_hash": "6ddca2dc023ec6cbe74779ab5a9a3e29",
     "semantic_hash": ""
   }
 }

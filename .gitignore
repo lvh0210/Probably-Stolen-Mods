@@ -6,6 +6,8 @@
 *.dll
 *.exe
 *.pdb
+backups/
+releases/
 
 # Workspaces & Extracted Game Dumps
 workspace/

@@ -139,3 +139,43 @@
   - [x] 26.3: Thiết kế lại toàn bộ Card UI với bảng màu đa sắc trực quan (Rich Text): nhãn `[🔓 ĐANG MỞ]` màu Neon Green/Emerald bắt mắt kèm đổi màu nền card; nhãn vị trí `[📍 Kho: ...]`, mức ưu tiên `⭐ Ưu Tiên X`, badge trạng thái và nút điều khiển rõ ràng.
   - [x] 26.4: Cập nhật `manifest.xml`, biên dịch `SmartInventorySort.dll` (v1.7.0) và triển khai vào thư mục game.
   - [x] 26.5: Cập nhật tài liệu `CHECKPOINT.md` và đồng bộ mã nguồn lên GitHub.
+- [x] **Chặng 27: Phát Triển Mod `LocGapCatcher` — Bắt & Dịch Bù Phần Chưa Việt Hóa Song Song `thuyetpd.dat` (v1.0.0)**
+  - [x] 27.1: Thiết kế hook Harmony trên `LocHelper.Get`, `LocHelper.GetLocalized`, `LocHelper.GetLocalizedOrDefault`
+  - [x] 27.2: Viết mã nguồn `LocGapCatcherMod.cs` và `manifest.xml` (xuất `untranslated.tsv`, nạp nóng `overlay.tsv` qua F9/F10)
+  - [x] 27.3: Biên dịch `LocGapCatcher.dll` bằng Mono `csc.exe` và xác thực không lỗi
+  - [x] 27.4: Triển khai vào `D:\GameCrack\Probably Stolen\Mods\LocGapCatcher\`, tạo sẵn tệp mẫu `overlay.tsv`
+  - [x] 27.5: Cập nhật `CHECKPOINT.md`, chạy `graphify update .` và hướng dẫn người dùng sử dụng
+- [x] **Chặng 28: Sửa Lỗi F3 Rút Vật Phẩm Khỏi Gói/Lọ/Két Chuyên Dụng (`SmartInventorySort` v1.7.1)**
+  - [x] 28.1: Xác định nguyên nhân: `FindAllChildItems()` làm phẳng toàn bộ cây con nên lôi cả viên lọc nước trong lọ, bia trong thùng/két bia
+  - [x] 28.2: Thay bằng `CollectSortableItems()` và `CollectNestedContainers()` chỉ đệ quy vào hòm đa năng mở khóa
+  - [x] 28.3: Bổ sung từ khóa loại trừ `thùng bia`, `lọ đựng`, `beer_pack`, `beer_crate`, `six_pack`, `sixpack` trong `IsGeneralStorageContainer`
+  - [x] 28.4: Biên dịch và triển khai `SmartInventorySort.dll` v1.7.1 vào game
+- [x] **Chặng 29: Sửa Lỗi F3 Với Hòm Lồng Trong Thùng Chứa Máy (`SmartInventorySort` v1.7.2)**
+  - [x] 29.1: Xác định 3 lỗi logic khi hòm con nằm trong thùng chứa máy (`CollectSortableItems` bỏ qua `IsLocked` của hòm con, `currentRank` so nhầm theo `sourceNI` cha, thiếu chặn `targetNI.Inventory == sourceInv`)
+  - [x] 29.2: Đơn giản hóa `ExecuteCategorySort`: mỗi `sourceNI` chỉ duyệt trực tiếp `sourceInv.childItems` (bỏ `CollectSortableItems`), thêm guard `item.parentInventory == sourceInv`, `targetNI.Inventory != sourceInv` và `try/catch` từng món kèm rollback
+  - [x] 29.3: Biên dịch và triển khai `SmartInventorySort.dll` v1.7.2 vào game
+- [x] **Chặng 30: Sửa Lỗi `SmartInventorySort` Bỏ Sót Hòm Con Đang Đóng (v1.7.3)**
+  - [x] 30.1: Bổ sung `CollectInventoriesFromNode()` duyệt đệ quy `GraphNodeWindow` / `GraphNodeStorage` / `MachineryTabs` từ `item.child` & `item.children`
+  - [x] 30.2: Chặn xuyên sang `GameItem` con khác khi dò đồ thị kho của hòm chưa mở `contentWindow`
+  - [x] 30.3: Biên dịch thành công `SmartInventorySort.dll` v1.7.3 (`ExitCode: 0`, chờ tắt game PID `11472` để deploy)
+- [x] **Chặng 31: Tạo Mod Riêng `SmartItemFinder` (v1.0.0) — Tìm Kiếm Toàn Kho (`F4`)**
+  - [x] 31.1: Thiết kế và viết `SmartItemFinderMod.cs` + `manifest.xml` (tìm không dấu, lọc Tag, quét sâu gói/lọ/két, nút `[Mở hòm]` & `[Lấy ra]`)
+  - [x] 31.2: Tạo script build/deploy, biên dịch `SmartItemFinder.dll` (`ExitCode: 0`) và cài vào `D:\GameCrack\Probably Stolen\Mods\SmartItemFinder\`
+  - [x] 31.3: Cập nhật `CHECKPOINT.md`, chạy `graphify update .` và bàn giao hướng dẫn
+- [x] **Chặng 32: Gỡ Reflection Khỏi `SmartItemFinder` (v1.0.1) & Bỏ Qua Máy Móc Trong `SmartInventorySort` (v1.7.4)**
+  - [x] 32.1: Gỡ hoàn toàn `System.Reflection` (`FindContentTabs`) khỏi `SmartItemFinderMod.cs`, đổi `manifest.xml` sang `<Capabilities />` để vượt trình quét mod v5 (vẫn quét cả đồ trong máy móc)
+  - [x] 32.2: Cập nhật `IsGeneralStorageContainer()` trong `SmartInventorySortMod.cs` bỏ qua `IS_PROCESSING_TYPE_MACHINE`, `IS_DRAW_TYPE_MACHINE`, `MACHINE`, `MACHINERY_TAG` (giữ lại Storage Bay thuần túy)
+  - [x] 32.3: Biên dịch (`ExitCode: 0`) và triển khai cả hai mod vào game
+- [x] **Chặng 33: Sửa Nhãn `[Khóa]` Giả, Lỗi `&gt;` & Thêm Giá Tiền Cho `SmartItemFinder` (v1.0.2)**
+  - [x] 33.1: Đổi kiểm tra khóa từ `IsTag("LOCKED_CONTAINER_TAG")` sang `LockHelper.IsCurrentlyLocked(item)` (áp dụng cho cả `SmartItemFinder` & `SmartInventorySort`)
+  - [x] 33.2: Sửa lỗi hiển thị `&gt;` trong Rich Text bằng dấu phân cách `›`, thêm giá tiền (`item.GetCurrentValue()` / `GetBaseValue()`) cạnh tên vật phẩm
+  - [x] 33.3: Cập nhật đường dẫn game mới (`Probably.Stolen.Cyberpunk.Shopkeeper.Sim.v2026.12.26`) trong các script build/deploy
+- [x] **Chặng 34: Tối Ưu Hiệu Năng `ExecuteCategorySort` Trong `SmartInventorySort` (v1.7.5)**
+  - [x] 34.1: Sắp xếp danh sách hòm đích 1 lần duy nhất (`sortedActiveDests` + `destRank` O(1)) thay vì `Sort()` trên từng món
+  - [x] 34.2: Thêm cache `remainingArea`, `minFailedArea`, `compactedWhenFull`, kiểm tra `HasFreeCell()` + `MayHaveValidInventorySlot()` trước khi chuyển đồ (bỏ re-sort liên tục trong vòng lặp)
+  - [x] 34.3: Chỉ chạy `InventorySortHelper.Sort()` + `Validate()` cuối lượt trên `dirtyInvs` và đo thời gian thực bằng `Stopwatch`
+  - [x] 34.4: Biên dịch sạch `SmartInventorySort.dll` v1.7.5 (`ExitCode: 0`, chờ tắt game `PID 8064` để deploy)
+- [x] **Chặng 35: Sửa Triệt Để Lỗi Đè Đồ Khi Bấm `F3` (`SmartInventorySort` v1.7.6)**
+  - [x] 35.1: Xác định nguyên nhân: `UncheckedAccept(item)` đặt đồ tại tọa độ cũ của kho nguồn (chưa qua `SlotMarker`)
+  - [x] 35.2: Đổi sang `targetInv.TryFindOneValidInventorySlot(item, false)` + `slot.AcceptUnchecked()` để đặt đúng ô trống thật (kể cả xoay 90°), vẫn giữ nguyên tốc độ nhanh của `v1.7.5`
+  - [x] 35.3: Biên dịch sạch `SmartInventorySort.dll` v1.7.6 (`ExitCode: 0`, chờ tắt game `PID 11280` để deploy)

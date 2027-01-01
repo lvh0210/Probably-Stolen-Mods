@@ -8,9 +8,36 @@ using UnityEngine.EventSystems;
 using HarmonyLib;
 
 // =========================================================================
-// SMART INVENTORY SORT & MULTI-TAG CATEGORY STORAGE MOD (v1.7.0)
+// SMART INVENTORY SORT & MULTI-TAG CATEGORY STORAGE MOD (v1.7.6)
 // Tác giả: Antigravity AI (VibeCode)
-// Tính năng nâng cấp cốt lõi v1.7.0:
+// Tính năng nâng cấp cốt lõi v1.7.6:
+// 1. Sửa triệt để lỗi đè đồ lên nhau khi bấm F3 (vẫn giữ tốc độ nhanh v1.7.5):
+//    - Dùng SlotMarker slot = targetInv.TryFindOneValidInventorySlot(item, false) để tìm đúng ô trống
+//      thật theo hình dạng (kể cả xoay 90°), đặt trực tiếp qua slot.AcceptUnchecked().
+//    - Tuyệt đối KHÔNG còn UncheckedAccept() mù tại tọa độ cũ của kho nguồn!
+//    - Nếu hết ô trống thì chỉ nén thử tối đa 1 lần (compactedWhenFull) rồi cache minFailedArea.
+// 2. Kế thừa đầy đủ tính năng v1.7.5:
+// 1. Tối ưu tốc độ F3 vượt trội (loại bỏ giật/đứng game):
+//    - Sắp xếp danh sách hòm đích 1 lần duy nhất trước vòng lặp (O(1) tra thứ tự ưu tiên).
+//    - Bộ nhớ đệm full/diện tích thất bại (minFailedArea + compactedInvs) + HasFreeCell() +
+//      MayHaveValidInventorySlot(item) để KHÔNG gọi lại InventorySortHelper.Sort() trên từng món.
+//    - Chỉ nén lại (Sort + Validate) các kho thực sự thay đổi (dirtyInvs).
+// 2. Kế thừa đầy đủ tính năng v1.7.4:
+// 1. Bỏ qua toàn bộ máy móc / thiết bị chế biến (IS_PROCESSING_TYPE_MACHINE, IS_DRAW_TYPE_MACHINE,
+//    MACHINE, MACHINERY_TAG trừ các Storage Bay thuần túy) để F3 không bao giờ đụng vào đồ trong máy.
+// 2. Kế thừa đầy đủ tính năng v1.7.3:
+// 1. Sửa lỗi hòm con đang đóng không được F3 nhận diện & sắp xếp cho tới khi mở bằng tay:
+//    - Bổ sung gọi trực tiếp MachineryContainerUtils.Collect(item), duyệt item.child & item.children.
+//    - Bổ sung fallback an toàn tìm GameGridInventory thực tế từ các nhánh con trực thuộc hòm
+//      khi contentWindow chưa từng được tạo.
+// 2. Kế thừa đầy đủ tính năng v1.7.2:
+// 1. Sửa triệt để lỗi F3 khi để hòm bên trong hòm/thùng chứa máy:
+//    - Mỗi sourceNI chỉ xử lý trực tiếp childItems của chính nó (không duyệt xuyên vào hòm con).
+//    - Hòm con nằm trong thùng chứa máy đã là một entry riêng trong inventories -> tôn trọng 100%
+//      cờ Khóa (IsLocked), Thứ tự ưu tiên (Priority) và Tag riêng của hòm con.
+//    - Chặn hoàn toàn việc Expel & UncheckedAccept lại vào chính kho nguồn (targetNI.Inventory == sourceInv).
+// 2. Kế thừa đầy đủ tính năng v1.7.1:
+//    - Chặn rút vật phẩm từ gói/lọ/két chuyên dụng (viên lọc nước, thùng bia, hộp đạn, gói hạt giống...).
 // 1. ĐẠI TU TOÀN DIỆN GIAO DIỆN F2: TRỰC QUAN HÓA ĐA SẮC & PHÂN CẤP THUỘC TÍNH:
 //    - Tích hợp Rich Text toàn diện: Màu sắc phân biệt rõ ràng cho từng thuộc tính (Tên hòm, Vị trí kho, Mức ưu tiên, Dung lượng, ID, Chế độ nhận đồ).
 //    - Hòm ĐANG MỞ tự động ưu tiên xếp lên ĐẦU TIÊN với nhãn [🔓 ĐANG MỞ] màu Neon Green/Emerald phát sáng, đổi màu nền card xanh ngọc nổi bật.
@@ -40,7 +67,7 @@ public class SmartInventorySortMod : IMod
             {
                 harmony = new Harmony("com.antigravity.smartinventorysort");
                 harmony.PatchAll(Assembly.GetExecutingAssembly());
-                Debug.Log("[SmartInventorySort] Đã kích hoạt v1.7.0 (Đại tu giao diện F2 đa sắc, ưu tiên hòm đang mở & trực quan hóa vị trí kho).");
+                Debug.Log("[SmartInventorySort] Đã kích hoạt v1.7.6 (Nhanh + chống đè đồ 100% bằng SlotMarker).");
             }
 
             if (uiObject == null)
@@ -48,7 +75,7 @@ public class SmartInventorySortMod : IMod
                 uiObject = new GameObject("SmartCategorySortUI");
                 uiObject.AddComponent<SmartCategorySortController>();
                 UnityEngine.Object.DontDestroyOnLoad(uiObject);
-                Debug.Log("[SmartInventorySort] Đã khởi tạo Controller Giao Diện Menu F2 v1.7.0.");
+                Debug.Log("[SmartInventorySort] Đã khởi tạo Controller Giao Diện Menu F2 v1.7.6.");
             }
         }
         catch (Exception ex)
@@ -426,7 +453,7 @@ public class SmartCategorySortController : MonoBehaviour
         GUI.skin.button.richText = true;
 
         // VẼ 1 CỬA SỔ DUY NHẤT (Chống đè cửa sổ, chống kéo ra kéo vào)
-        windowRect = GUI.Window(889911, windowRect, DrawMainWindow, "📦 BẢNG ĐIỀU KHIỂN & PHÂN LOẠI HÒM ĐỒ (SMART INVENTORY v1.7.0)");
+        windowRect = GUI.Window(889911, windowRect, DrawMainWindow, "📦 BẢNG ĐIỀU KHIỂN & PHÂN LOẠI HÒM ĐỒ (SMART INVENTORY v1.7.6)");
     }
 
     private void DrawMainWindow(int windowId)
@@ -911,6 +938,7 @@ public class SmartCategorySortController : MonoBehaviour
     {
         try
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             List<NamedInventory> inventories = GetAvailableInventories();
             if (inventories == null || inventories.Count == 0)
             {
@@ -919,143 +947,187 @@ public class SmartCategorySortController : MonoBehaviour
             }
 
             // Gán cấu hình cho tất cả hòm
-            foreach (var ni in inventories)
+            List<NamedInventory> sortedActiveDests = new List<NamedInventory>(inventories.Count);
+            for (int i = 0; i < inventories.Count; i++)
             {
+                var ni = inventories[i];
                 ni.Config = GetConfig(ni.Id, ni.DefaultTagId, ni.HasId);
+                if (!ni.Config.IsLocked && ni.Inventory != null)
+                {
+                    sortedActiveDests.Add(ni);
+                }
+            }
+
+            // 1. SẮP XẾP DANH SÁCH HÒM ĐÍCH MỘT LẦN DUY NHẤT (không Sort lại trên từng món!)
+            sortedActiveDests.Sort((a, b) =>
+            {
+                bool aGeneral = (a.Config.IsAuto && a.DefaultTagId == "GENERAL") || (!a.Config.IsAuto && a.Config.SelectedTags.Contains("GENERAL") && a.Config.SelectedTags.Count == 1);
+                bool bGeneral = (b.Config.IsAuto && b.DefaultTagId == "GENERAL") || (!b.Config.IsAuto && b.Config.SelectedTags.Contains("GENERAL") && b.Config.SelectedTags.Count == 1);
+                if (aGeneral != bGeneral) return aGeneral ? 1 : -1;
+
+                int cmp = a.Config.Priority.CompareTo(b.Config.Priority);
+                if (cmp != 0) return cmp;
+
+                if (a.HasId != b.HasId) return a.HasId ? -1 : 1;
+
+                return string.Compare(a.Id, b.Id, StringComparison.Ordinal);
+            });
+
+            // Cache rank O(1) cho từng hòm
+            Dictionary<NamedInventory, int> destRank = new Dictionary<NamedInventory, int>(sortedActiveDests.Count);
+            for (int i = 0; i < sortedActiveDests.Count; i++)
+            {
+                destRank[sortedActiveDests[i]] = i;
+            }
+
+            // Cache trạng thái đầy & kho đã thay đổi để tránh gọi Sort() thừa
+            HashSet<GameGridInventory> compactedWhenFull = new HashSet<GameGridInventory>();
+            HashSet<GameGridInventory> dirtyInvs = new HashSet<GameGridInventory>();
+            Dictionary<GameGridInventory, int> minFailedArea = new Dictionary<GameGridInventory, int>();
+            Dictionary<GameGridInventory, int> remainingArea = new Dictionary<GameGridInventory, int>();
+            for (int i = 0; i < sortedActiveDests.Count; i++)
+            {
+                var inv = sortedActiveDests[i].Inventory;
+                if (inv != null && !remainingArea.ContainsKey(inv))
+                {
+                    remainingArea[inv] = ComputeFreeArea(inv);
+                }
             }
 
             int totalMoved = 0;
 
-            // Quét từng kho nguồn
-            foreach (var sourceNI in inventories)
+            // 2. Quét từng kho nguồn
+            for (int sIdx = 0; sIdx < inventories.Count; sIdx++)
             {
+                NamedInventory sourceNI = inventories[sIdx];
                 GameGridInventory sourceInv = sourceNI.Inventory;
-                if (sourceInv == null || sourceInv.childItems == null) continue;
+                if (sourceInv == null || sourceInv.childItems == null || sourceInv.childItems.Count == 0) continue;
 
                 // 🛑 NẾU KHO NGUỒN BỊ KHÓA -> TUYỆT ĐỐI KHÔNG RÚT ĐỒ RA!
                 if (sourceNI.Config.IsLocked) continue;
 
-                List<GameItem> itemsToProcess = new List<GameItem>();
+                // CHỈ duyệt trực tiếp các vật phẩm nằm ngay trong sourceInv.
+                List<GameItem> itemsToProcess = new List<GameItem>(sourceInv.childItems.Count);
                 foreach (var rootItem in sourceInv.childItems)
                 {
                     if (rootItem == null) continue;
                     if (ItemPinHelper.IsPinned(rootItem) || DebrisHelper.IsDebris(rootItem)) continue;
+                    if (IsContainerCurrentlyLocked(rootItem)) continue;
+                    if (IsGeneralStorageContainer(rootItem, rootItem.name)) continue;
 
-                    // Nếu món đồ là hòm chứa đồ -> KHÔNG di chuyển chiếc hòm, nhưng gom đồ bên trong nó!
-                    if (IsGeneralStorageContainer(rootItem, rootItem.name) || rootItem.IsTag("LOCKED_CONTAINER_TAG"))
+                    itemsToProcess.Add(rootItem);
+                }
+
+                int srcGlobalRank = destRank.ContainsKey(sourceNI) ? destRank[sourceNI] : int.MaxValue;
+
+                for (int iIdx = 0; iIdx < itemsToProcess.Count; iIdx++)
+                {
+                    GameItem item = itemsToProcess[iIdx];
+                    if (item == null || item.parentInventory != sourceInv) continue;
+
+                    HashSet<string> itemTags = GetItemTagIds(item);
+                    int itemArea = GetItemApproxArea(item);
+
+                    // Chỉ xét các hòm đích có độ ưu tiên cao hơn hoặc bằng hòm nguồn
+                    int limitRank = sortedActiveDests.Count;
+                    if (srcGlobalRank < int.MaxValue && DoesContainerAcceptItem(sourceNI, itemTags))
                     {
-                        if (!rootItem.IsTag("LOCKED_CONTAINER_TAG"))
+                        limitRank = srcGlobalRank; // Không cần chuyển sang hòm xếp sau hòm hiện tại
+                    }
+
+                    for (int r = 0; r < limitRank; r++)
+                    {
+                        NamedInventory targetNI = sortedActiveDests[r];
+                        if (targetNI == sourceNI || targetNI.Inventory == sourceInv) continue;
+                        if (!DoesContainerAcceptItem(targetNI, itemTags)) continue;
+
+                        GameGridInventory targetInv = targetNI.Inventory;
+
+                        // Bỏ qua ngay O(1) nếu hòm đã đầy hoặc không đủ diện tích ô trống
+                        if (minFailedArea.TryGetValue(targetInv, out int failedArea) && itemArea >= failedArea)
                         {
+                            continue;
+                        }
+                        if (remainingArea.TryGetValue(targetInv, out int rem) && itemArea > rem)
+                        {
+                            continue;
+                        }
+                        if (!targetInv.HasFreeCell())
+                        {
+                            minFailedArea[targetInv] = 1;
+                            remainingArea[targetInv] = 0;
+                            continue;
+                        }
+                        if (!CanContainerAcceptItem(targetInv, item)) continue;
+
+                        try
+                        {
+                            // Tìm ĐÚNG ô trống thật sự theo hình dạng (cho phép xoay 90°) — TUYỆT ĐỐI không đè đồ!
+                            SlotMarker slot = targetInv.TryFindOneValidInventorySlot(item, false);
+
+                            if (slot == null || !slot.IsValid())
+                            {
+                                // Nếu chưa nén lần nào trong lượt F3 này -> nén 1 lần duy nhất để gom khoảng trống
+                                if (!compactedWhenFull.Contains(targetInv))
+                                {
+                                    compactedWhenFull.Add(targetInv);
+                                    if (targetInv.childItems != null && targetInv.childItems.Count > 0)
+                                    {
+                                        InventorySortHelper.Sort(targetInv, true, false);
+                                    }
+                                    slot = targetInv.TryFindOneValidInventorySlot(item, false);
+                                }
+                            }
+
+                            if (slot == null || !slot.IsValid())
+                            {
+                                // Đã nén mà vẫn không vừa theo hình dạng -> ghi nhớ diện tích để không thử lại item >= area
+                                if (!minFailedArea.TryGetValue(targetInv, out int prev) || itemArea < prev)
+                                {
+                                    minFailedArea[targetInv] = itemArea;
+                                }
+                                continue;
+                            }
+
+                            sourceInv.Expel(item);
+                            slot.AcceptUnchecked();
+                            dirtyInvs.Add(sourceInv);
+                            dirtyInvs.Add(targetInv);
+                            if (remainingArea.ContainsKey(targetInv)) remainingArea[targetInv] = Math.Max(0, remainingArea[targetInv] - itemArea);
+                            if (remainingArea.ContainsKey(sourceInv)) remainingArea[sourceInv] = remainingArea[sourceInv] + itemArea;
+
+                            totalMoved++;
+                            break;
+                        }
+                        catch (Exception moveEx)
+                        {
+                            Debug.LogWarning("[SmartCategorySort] Bo qua item loi khi chuyen (" + item.name + "): " + moveEx.Message);
                             try
                             {
-                                List<GameItem> nestedItems = rootItem.FindAllChildItems();
-                                if (nestedItems != null)
+                                if (item.parentInventory == targetInv)
                                 {
-                                    foreach (var nItem in nestedItems)
-                                    {
-                                        if (nItem != null && !IsGeneralStorageContainer(nItem, nItem.name) &&
-                                            !nItem.IsTag("LOCKED_CONTAINER_TAG") &&
-                                            !ItemPinHelper.IsPinned(nItem) && !DebrisHelper.IsDebris(nItem))
-                                        {
-                                            itemsToProcess.Add(nItem);
-                                        }
-                                    }
+                                    targetInv.Expel(item);
+                                    sourceInv.UncheckedAccept(item);
                                 }
                             }
                             catch {}
                         }
                     }
-                    else
-                    {
-                        itemsToProcess.Add(rootItem);
-                    }
-                }
-
-                foreach (var item in itemsToProcess)
-                {
-                    if (item == null) continue;
-
-                    HashSet<string> itemTags = GetItemTagIds(item);
-
-                    // 1. Tìm tất cả các hòm có thể nhận món đồ này (khớp ít nhất 1 Tag)
-                    List<NamedInventory> matchingDests = new List<NamedInventory>();
-                    foreach (var destNI in inventories)
-                    {
-                        if (destNI.Config.IsLocked || destNI.Inventory == null) continue;
-                        if (DoesContainerAcceptItem(destNI, itemTags))
-                        {
-                            matchingDests.Add(destNI);
-                        }
-                    }
-
-                    if (matchingDests.Count == 0) continue;
-
-                    // 2. Sắp xếp danh sách hòm đích theo thứ tự ưu tiên:
-                    // - Hòm khớp Tag chuyên biệt xếp trước Hòm Kho Chung (GENERAL)
-                    // - Priority nhỏ hơn đứng trước (1 > 2 > 3...)
-                    // - Hòm riêng (HasId == true) đứng trước Kho nền tiệm
-                    // - Id ổn định
-                    matchingDests.Sort((a, b) =>
-                    {
-                        bool aGeneral = (a.Config.IsAuto && a.DefaultTagId == "GENERAL") || (!a.Config.IsAuto && a.Config.SelectedTags.Contains("GENERAL") && a.Config.SelectedTags.Count == 1);
-                        bool bGeneral = (b.Config.IsAuto && b.DefaultTagId == "GENERAL") || (!b.Config.IsAuto && b.Config.SelectedTags.Contains("GENERAL") && b.Config.SelectedTags.Count == 1);
-                        if (aGeneral != bGeneral) return aGeneral ? 1 : -1;
-
-                        int cmp = a.Config.Priority.CompareTo(b.Config.Priority);
-                        if (cmp != 0) return cmp;
-
-                        if (a.HasId != b.HasId) return a.HasId ? -1 : 1;
-
-                        return string.Compare(a.Id, b.Id, StringComparison.Ordinal);
-                    });
-
-                    // 3. Vị trí hiện tại của món đồ
-                    int currentRank = matchingDests.IndexOf(sourceNI);
-
-                    // Nếu món đồ ĐÃ ở hòm số 1 (hòm ưu tiên cao nhất) -> GIỮ NGUYÊN!
-                    if (currentRank == 0) continue;
-
-                    // Thử chuyển đồ vào các hòm có thứ tự ưu tiên cao hơn vị trí hiện tại
-                    int limit = (currentRank > 0) ? currentRank : matchingDests.Count;
-
-                    for (int r = 0; r < limit; r++)
-                    {
-                        NamedInventory targetNI = matchingDests[r];
-                        if (targetNI == sourceNI) continue;
-                        if (!CanContainerAcceptItem(targetNI.Inventory, item)) continue;
-
-                        GameGridInventory actualParent = (item.parentInventory as GameGridInventory) ?? sourceInv;
-                        actualParent.Expel(item);
-                        targetNI.Inventory.UncheckedAccept(item);
-
-                        if (InventorySortHelper.Sort(targetNI.Inventory, true, false))
-                        {
-                            totalMoved++;
-                            break; // Thành công đưa vào hòm ưu tiên cao nhất có chỗ!
-                        }
-                        else
-                        {
-                            // Hòm này đã đầy, hoàn trả lại hòm nguồn và thử hòm ưu tiên tiếp theo
-                            targetNI.Inventory.Expel(item);
-                            actualParent.UncheckedAccept(item);
-                        }
-                    }
                 }
             }
 
-            // Sắp xếp nén khít chặt toàn bộ các kho không bị khóa (xoay 90 độ lấp khít)
-            foreach (var ni in inventories)
+            // 3. CHỈ nén khít chặt & Validate các kho THỰC SỰ có thay đổi (tiết kiệm tối đa thời gian)
+            foreach (var inv in dirtyInvs)
             {
-                if (ni.Config != null && ni.Config.IsLocked) continue;
-
-                if (ni.Inventory != null && ni.Inventory.childItems != null && ni.Inventory.childItems.Count > 0)
+                if (inv != null && inv.childItems != null && inv.childItems.Count > 0)
                 {
-                    InventorySortHelper.Sort(ni.Inventory, true, false);
-                    ni.Inventory.Validate();
+                    InventorySortHelper.Sort(inv, true, false);
+                    inv.Validate();
                 }
             }
 
-            statusMessage = "✅ Đã phân loại & sắp xếp khít chặt kho! (Đã chuyển " + totalMoved + " món đồ theo thứ tự ưu tiên)";
+            sw.Stop();
+            statusMessage = "✅ Đã phân loại xong! (Chuyển " + totalMoved + " món, " + dirtyInvs.Count + " kho thay đổi trong " + sw.ElapsedMilliseconds + " ms)";
             Debug.Log("[SmartCategorySort] " + statusMessage);
         }
         catch (Exception ex)
@@ -1063,6 +1135,36 @@ public class SmartCategorySortController : MonoBehaviour
             statusMessage = "❌ Lỗi khi phân loại: " + ex.Message;
             Debug.LogError("[SmartCategorySort] " + ex);
         }
+    }
+
+    private static int GetItemApproxArea(GameItem item)
+    {
+        if (item == null) return 1;
+        try
+        {
+            int area = item.GetItemSize();
+            return area > 0 ? area : 1;
+        }
+        catch
+        {
+            return 1;
+        }
+    }
+
+    private static int ComputeFreeArea(GameGridInventory inv)
+    {
+        if (inv == null || inv.inventoryShape == null) return 0;
+        int total = inv.inventoryShape.width * inv.inventoryShape.height;
+        int used = 0;
+        if (inv.childItems != null)
+        {
+            for (int i = 0; i < inv.childItems.Count; i++)
+            {
+                var ch = inv.childItems[i];
+                if (ch != null) used += GetItemApproxArea(ch);
+            }
+        }
+        return Math.Max(0, total - used);
     }
 
     public void SortAllInventories()
@@ -1475,17 +1577,107 @@ public class SmartCategorySortController : MonoBehaviour
             }
         }
 
-        // 3. Quét các children
+        // 3. Duyệt đệ quy đồ thị GraphNode (item.child & item.children) — hoạt động CẢ KHI HÒM CHƯA MỞ!
+        HashSet<object> visitedNodes = new HashSet<object>();
+        if (item.child != null)
+        {
+            CollectInventoriesFromNode(item.child, result, visitedNodes);
+        }
         if (item.children != null)
         {
             foreach (var ch in item.children)
             {
-                GameGridInventory ggi = ch as GameGridInventory;
-                if (ggi != null && !result.Contains(ggi)) result.Add(ggi);
+                CollectInventoriesFromNode(ch, result, visitedNodes);
             }
         }
 
         return result;
+    }
+
+    private static void CollectInventoriesFromNode(object node, List<GameGridInventory> result, HashSet<object> visited)
+    {
+        if (node == null || visited.Contains(node)) return;
+        if (node is GameItem) return; // Không đi xuyên sang hòm/vật phẩm con khác
+        visited.Add(node);
+
+        if (node is GameGridInventory ggi)
+        {
+            if (!result.Contains(ggi)) result.Add(ggi);
+            return;
+        }
+
+        if (node is MachineryTabs mt)
+        {
+            try
+            {
+                List<GraphNodeStorage> storages = new List<GraphNodeStorage>();
+                mt.CollectStorage(storages);
+                foreach (var st in storages)
+                {
+                    if (st is GameGridInventory stGgi && !result.Contains(stGgi)) result.Add(stGgi);
+                }
+            }
+            catch {}
+            for (int i = 0; i < mt.count; i++)
+            {
+                try { CollectInventoriesFromNode(mt.GetPage(i), result, visited); } catch {}
+            }
+            return;
+        }
+
+        if (node is GraphNodeWindow gnw)
+        {
+            try { CollectInventoriesFromNode(gnw.child, result, visited); } catch {}
+        }
+
+        if (node is GraphNodeStorage gns)
+        {
+            try
+            {
+                if (gns.children != null)
+                {
+                    foreach (var ch in gns.children)
+                    {
+                        CollectInventoriesFromNode(ch, result, visited);
+                    }
+                }
+            }
+            catch {}
+        }
+    }
+
+    private static bool IsContainerCurrentlyLocked(GameItem item)
+    {
+        if (item == null) return false;
+        try { return LockHelper.IsCurrentlyLocked(item); }
+        catch { return false; }
+    }
+
+    private static void CollectNestedContainers(GameItem parentItem, string parentLocation, List<(GameItem item, string locationName)> output, HashSet<GameItem> visited)
+    {
+        if (parentItem == null || visited.Contains(parentItem)) return;
+        if (IsContainerCurrentlyLocked(parentItem)) return;
+        if (!IsGeneralStorageContainer(parentItem, parentItem.name)) return;
+
+        visited.Add(parentItem);
+
+        List<GameGridInventory> subInvs = GetInventoriesFromItem(parentItem);
+        if (subInvs == null || subInvs.Count == 0) return;
+
+        foreach (var subInv in subInvs)
+        {
+            if (subInv == null || subInv.childItems == null) continue;
+            foreach (var ch in subInv.childItems)
+            {
+                if (ch == null || IsContainerCurrentlyLocked(ch)) continue;
+                if (IsGeneralStorageContainer(ch, ch.name))
+                {
+                    string childLoc = parentLocation + " > " + parentItem.name;
+                    output.Add((ch, childLoc));
+                    CollectNestedContainers(ch, childLoc, output, visited);
+                }
+            }
+        }
     }
 
     // =========================================================================
@@ -1514,6 +1706,14 @@ public class SmartCategorySortController : MonoBehaviour
             if (item.IsTag("CASSETTE_PLAYER")) return false;
             // CAGE_TAG nếu là bẫy chuột/lồng bắt thú
             if (item.IsTag("CAGE_TAG") && !id.Contains("storage") && !id.Contains("cage_storage")) return false;
+            // Bỏ qua máy móc / thiết bị chế biến & tiêu thụ điện (giữ lại Storage Bay thuần túy)
+            if (item.IsTag("IS_PROCESSING_TYPE_MACHINE") || item.IsTag("IS_DRAW_TYPE_MACHINE")) return false;
+            if (item.IsTag("MACHINE") || item.IsTag("MACHINERY_TAG"))
+            {
+                bool isPureStorageBay = id.Contains("storage_bay") || id.Contains("storagebay") ||
+                                        n.Contains("storage bay") || n.Contains("kho chứa") || n.Contains("thùng chứa");
+                if (!isPureStorageBay) return false;
+            }
         }
 
         // b) Dựa trên từ khóa Identifier & Tên vật phẩm / tiêu đề cửa sổ:
@@ -1526,7 +1726,7 @@ public class SmartCategorySortController : MonoBehaviour
 
         // Viên lọc nước & que thử: water_tablet, tablet_container, test_kit...
         if (id.Contains("water_tablet") || id.Contains("tablet_container") || id.Contains("nutrient_tablet") || id.Contains("test_kit") ||
-            n.Contains("viên lọc") || n.Contains("que thử") || n.Contains("hộp viên") || n.Contains("tablet box"))
+            n.Contains("viên lọc") || n.Contains("que thử") || n.Contains("hộp viên") || n.Contains("lọ đựng") || n.Contains("tablet box"))
         {
             return false;
         }
@@ -1537,8 +1737,9 @@ public class SmartCategorySortController : MonoBehaviour
             return false;
         }
 
-        // Két bia / thùng nước ngọt nhỏ:
-        if (id.Contains("beer_case") || n.Contains("két bia"))
+        // Két bia / thùng bia / thùng nước ngọt nhỏ:
+        if (id.Contains("beer_case") || id.Contains("beer_pack") || id.Contains("beer_crate") || id.Contains("six_pack") || id.Contains("sixpack") ||
+            n.Contains("két bia") || n.Contains("thùng bia"))
         {
             return false;
         }
@@ -1672,6 +1873,7 @@ public class SmartCategorySortController : MonoBehaviour
                 // Thu thập tất cả các container trong kho tiệm (kể cả hòm lồng trong hòm mở rộng)
                 List<(GameItem item, string locationName)> allCandidateContainers = new List<(GameItem, string)>();
 
+                HashSet<GameItem> visitedContainerItems = new HashSet<GameItem>();
                 foreach (var source in shopInvSources)
                 {
                     if (source.inv == null || source.inv.childItems == null) continue;
@@ -1681,23 +1883,9 @@ public class SmartCategorySortController : MonoBehaviour
                         if (it == null) continue;
                         allCandidateContainers.Add((it, source.locationName));
 
-                        // TẬN DỤNG HÀM GỐC CỦA GAME: it.FindAllChildItems()
-                        // Nếu trong hòm này có chứa hòm/túi khác bên trong -> tự động lấy ra quản lý!
-                        try
-                        {
-                            List<GameItem> children = it.FindAllChildItems();
-                            if (children != null)
-                            {
-                                foreach (var ch in children)
-                                {
-                                    if (ch != null && IsGeneralStorageContainer(ch, ch.name))
-                                    {
-                                        allCandidateContainers.Add((ch, source.locationName + " > " + it.name));
-                                    }
-                                }
-                            }
-                        }
-                        catch {}
+                        // Chỉ duyệt đệ quy vào bên trong hòm chứa đồ đa năng (không khóa),
+                        // không chọc vào gói/lọ/két chuyên dụng.
+                        CollectNestedContainers(it, source.locationName, allCandidateContainers, visitedContainerItems);
                     }
                 }
 
